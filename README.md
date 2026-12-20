@@ -1,13 +1,77 @@
-# octoconv-worker-html
+# 🐙 OctoConv HTML Worker
 
-HTML worker for OctoConv. One process serves one approved manifest over Worker Protocol generation 2.
+Print an HTML file to PDF using headless Chromium. Control paper size, margins,
+orientation and background printing for each job.
 
-Assignment `parameters` are the print options `page_size`, `margin_mm`, `landscape`, and `print_background`. An empty object leaves the page at A4, does not set a margin, and suppresses backgrounds. `page_size` is one of a4, letter, legal, a3, and a5. `margin_mm` is an integer from 0 through 50. An explicit 0 sets the margin to 0mm.
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/hero-mobile.svg">
+    <img src="assets/readme/hero.svg" width="100%"
+         alt="An HTML invoice becomes a printable PDF.">
+  </picture>
+</p>
 
-The process reads `HTML_PROTOCOL_CORE_URL`, `HTML_PROTOCOL_CLIENT_CERT`, `HTML_PROTOCOL_CLIENT_KEY`, `HTML_PROTOCOL_CLIENT_CA`, `HTML_PROTOCOL_WORKER_ID`, and `HTML_PROTOCOL_MANIFEST_PATH`. It refuses to start when `DATABASE_URL` or `REDIS_ADDR` is set. `HTML_WORKER_CONCURRENCY` must be unset or `1`. Hello and pull advertise one slot, and one conversion runs at a time.
+[Quick start](#quick-start) · [Formats](#formats-and-options) · [Worker setup](docs/worker.md) · [Manifest](schema/manifest-html-convert.json)
 
-`schema/manifest-html-convert.json` is capability `octoconv.convert.html`. It names html to pdf.
+## Formats and options
 
-The protocol certificate, key, CA, and manifest must not resolve under `/tmp`. That directory is writable by the engine and is swept before each conversion. A symlink to one of those files is replaced with the file it names before the sweep. Job directories are resolved before use. A `TMPDIR` symlink is replaced with the directory it names before the sweep, so later tasks still have a place to create their files.
+| Option | Accepted values | Default |
+|---|---|---|
+| `page_size` | `a4`, `a3`, `a5`, `letter`, `legal` | `a4` |
+| `margin_mm` | Integer from 0 to 50 | Browser default |
+| `landscape` | Boolean | `false` |
+| `print_background` | Boolean | `false` |
 
-`chromium-headless-shell` must be on `PATH`. Render also needs `pdftoppm` on `PATH`. The process applies the measured Landlock ruleset and refuses to start when Landlock is unavailable. `HTML_SANDBOX_DISABLED=true` is the only switch that runs the engine without that ruleset. Startup renders inside the job directory and then points the engine at a file outside every grant. A PDF of that file must omit the planted marker. Chromium 156 instead exits with net::ERR_ACCESS_DENIED and writes no PDF; a missing binary or a helper that never started the engine does not count. Approving the manifest is what sends jobs to this process.
+An explicit margin of `0` sets all margins to zero. Omit the field to keep
+the default. Supply a standalone HTML document with its styles inline.
+
+## Quick start
+
+In an [OctoConv Standalone](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md) checkout, add `html` to
+`COMPOSE_PROFILES` in `deploy/standalone/.env`. Keep any existing profiles.
+Run `docker compose up -d` from `deploy/standalone`. The stack configures
+the worker certificate and manifest. Use a Linux host or VM with Landlock.
+
+Save this as `invoice.html` before submitting the job.
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<style>h1 { background: #c3f2ea; padding: 1rem }</style>
+<h1>Invoice</h1>
+<p>Amount due €42.00</p>
+```
+
+From the input directory, submit the job with Bash and curl. Use a client
+key from [Standalone](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md#client-access).
+
+```bash
+API=http://127.0.0.1:8090
+read -rs -p 'OctoConv API key ' OCTOCONV_API_KEY
+printf 'Authorization: ApiKey %s\n' "$OCTOCONV_API_KEY" |
+  curl -fsS "$API/v1/jobs" -H @- \
+  -F operation=convert -F target=pdf \
+  -F 'opts={"page_size":"a4","margin_mm":12,"print_background":true}' \
+  -F file=@invoice.html
+```
+
+Use the returned `job_id` to [check the job](https://github.com/tileforge/octoconv/blob/main/docs/API.md) with the same key.
+
+**Expected result** — An A4 PDF with 12 mm margins. Once the job is `done`, follow the signed
+download link using your installation's trusted CA.
+
+## Run a worker
+
+[Setup and runtime limits](docs/worker.md) cover local builds, manual mTLS
+configuration and the engine dependencies. For a worker on another machine,
+follow [remote enrollment](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/REMOTE.md) with role `html`.
+
+## Development
+
+Run from the repository root with Go 1.27.3 or later.
+
+```bash
+go build ./...
+go vet ./...
+go test ./...
+```

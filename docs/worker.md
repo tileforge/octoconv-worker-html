@@ -1,0 +1,69 @@
+# Run the HTML worker
+
+[Overview](../README.md) · [Standalone](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md) · [Remote enrollment](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/REMOTE.md)
+
+## Installation
+
+In an [OctoConv Standalone](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md) checkout, add `html` to
+`COMPOSE_PROFILES` in `deploy/standalone/.env`. Keep any existing profiles.
+Run `docker compose up -d` from `deploy/standalone`. The stack configures
+the worker certificate and manifest. Use a Linux host or VM with Landlock.
+
+For a remote instance, select `html` in `REMOTE_WORKERS` and use
+`octoconv worker token create --type html` on the issuer. Follow the linked
+enrollment guide for fingerprint verification, key renewal and revocation.
+
+The [Standalone Compose file](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/compose.yaml) contains the HTML image build.
+The [manifest](../schema/manifest-html-convert.json) declares `octoconv.convert.html`
+version 1. Core must approve it before the worker can receive jobs.
+
+## Runtime requirements
+
+The protocol certificate, key, CA, and manifest must not resolve under `/tmp`.
+That directory is writable by the engine and is swept before each conversion. A
+symlink to one of those files is replaced with the file it names before the sweep.
+Job directories are resolved before use. A `TMPDIR` symlink is replaced with the
+directory it names before the sweep, so later tasks still have a place to create
+their files.
+
+`chromium-headless-shell` must be on `PATH`. Render also needs `pdftoppm` on
+`PATH`. The process applies the measured Landlock ruleset and refuses to start
+when Landlock is unavailable. `HTML_SANDBOX_DISABLED=true` is the only switch that
+runs the engine without that ruleset. Startup renders inside the job directory and
+then points the engine at a file outside every grant. A PDF of that file must omit
+the planted marker. Chromium 156 exits with `net::ERR_ACCESS_DENIED` and writes no
+PDF. A missing binary or a helper that fails to start the engine cannot prove
+isolation.
+
+## Preview support
+
+The separate [render manifest](../schema/manifest-html-render.json) describes
+`octoconv.render.html` for HTML to PNG.
+Chromium prints the page and `pdftoppm` rasterizes it.
+The Standalone `html` profile provisions conversion only. Check Core support
+before registering a renderer. The protocol renderer uses a 1280-pixel square.
+Direct converter tests can set `size` from 256 to 2048.
+
+## Manual configuration
+
+Build the binary from this repository with Go 1.27.3 or later.
+Use one approved worker UUID and one matching manifest per process.
+Mount credentials read-only. The certificate's worker UUID must match
+the approved identity, and the manifest must match the approved bytes.
+
+```bash
+go build -o ./bin/html-worker ./cmd/html-worker
+export HTML_PROTOCOL_CORE_URL='https://workers.example.org:8443'
+export HTML_PROTOCOL_CLIENT_CERT=/identity/public.crt
+export HTML_PROTOCOL_CLIENT_KEY=/identity/private.key
+export HTML_PROTOCOL_CLIENT_CA=/identity/ca.crt
+export HTML_PROTOCOL_WORKER_ID="$(cat /identity/worker.id)"
+export HTML_PROTOCOL_MANIFEST_PATH=schema/manifest-html-convert.json
+./bin/html-worker
+```
+
+Replace the example Core hostname with your installation's DNS name.
+Leave `HTML_WORKER_CONCURRENCY` unset or set it to `1`.
+The worker refuses to start with `DATABASE_URL` or `REDIS_ADDR` set.
+It pulls one job at a time over [Worker Protocol v2](https://github.com/tileforge/octoconv/blob/main/docs/WORKER-PROTOCOL.md).
+The route prefix remains `/worker/v1/`.

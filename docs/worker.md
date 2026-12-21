@@ -19,12 +19,15 @@ version 1. Core must approve it before the worker can receive jobs.
 
 ## Runtime requirements
 
-The protocol certificate, key, CA, and manifest must not resolve under `/tmp`.
-That directory is writable by the engine and is swept before each conversion. A
-symlink to one of those files is replaced with the file it names before the sweep.
-Job directories are resolved before use. A `TMPDIR` symlink is replaced with the
-directory it names before the sweep, so later tasks still have a place to create
-their files.
+> [!WARNING]
+> Give each worker a private, writable `/tmp`, for example in a dedicated
+> container. The sandbox check at startup and each conversion clear entries
+> outside the active job directory. Sharing `/tmp` can delete unrelated files
+> before the first job arrives. Never mount the host's `/tmp` into the worker.
+
+Keep the certificate, key, CA and manifest outside `/tmp`, including their
+resolved symlink targets. Setting `TMPDIR` alone cannot isolate Chromium's
+use of `/tmp`.
 
 `chromium-headless-shell` must be on `PATH`. Render also needs `pdftoppm` on
 `PATH`. The process applies the measured Landlock ruleset and refuses to start
@@ -46,7 +49,12 @@ Direct converter tests can set `size` from 256 to 2048.
 
 ## Manual configuration
 
-Build the binary from this repository with Go 1.27.3 or later.
+The worker account needs write access to `/var/tmp` for the startup
+sandbox check. The worker creates a test directory there before connecting
+to Core.
+
+Run these commands only in the isolated worker environment described above,
+with its own `/tmp`. Build from this repository with Go 1.27.3 or later.
 Use one approved worker UUID and one matching manifest per process.
 Mount credentials read-only. The certificate's worker UUID must match
 the approved identity, and the manifest must match the approved bytes.

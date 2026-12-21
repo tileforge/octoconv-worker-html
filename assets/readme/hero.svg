@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+  <title id="title">OctoConv HTML Worker</title>
+  <desc id="desc">An HTML invoice becomes a printable PDF.</desc>
+  <rect width="100%" height="100%" rx="24" fill="#101A22"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+  <g transform="translate(54 12)">
+<text x="0" y="52" font-size="22" fill="#79D5BC" font-weight="620" letter-spacing="2">CHROMIUM</text>
+    <text x="0" y="133" font-size="64" fill="#F2F5F4" font-weight="700" >Print HTML</text>
+    <text x="0" y="202" font-size="64" fill="#F2F5F4" font-weight="700" >to PDF</text>
+    <text x="0" y="285" font-size="25" fill="#A8B9C4" font-weight="500" >Page size, margins and orientation</text>
+</g>
+    <path d="M557 48V312" stroke="#324953" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+    <g transform="translate(591 39)">
+<rect x="10" y="40" width="224" height="174" rx="12" fill="#213742"/>
+    <path d="M10 75H234" stroke="#324953" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+    <circle cx="28" cy="58" r="3.5" fill="#79D5BC"/>
+    <circle cx="41" cy="58" r="3.5" fill="#A8B9C4"/>
+    <circle cx="54" cy="58" r="3.5" fill="#A8B9C4"/>
+    <text x="122" y="111" font-size="23" fill="#79D5BC" font-weight="600" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">&lt;h1&gt;</text>
+    <text x="122" y="149" font-size="24" fill="#F2F5F4" font-weight="600" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Invoice</text>
+    <text x="122" y="186" font-size="23" fill="#79D5BC" font-weight="600" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">&lt;/h1&gt;</text>
+<path d="M259 127H313M297 111L313 127 297 143" stroke="#79D5BC" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<g transform="translate(368 21)">
+<path d="M0 0H142L176 34V212H0Z" fill="#F2F5F4"/>
+    <path d="M142 0V34H176Z" fill="#79D5BC"/>
+    <text x="19" y="63" font-size="29" fill="#101A22" font-weight="700" >Invoice</text>
+    <rect x="19" y="81" width="137" height="4" rx="3" fill="#458A80"/>
+    <rect x="19" y="107" width="118" height="6" rx="3" fill="#A8B9C4"/>
+    <rect x="19" y="126" width="137" height="6" rx="3" fill="#A8B9C4"/>
+    <rect x="19" y="172" width="91" height="10" rx="3" fill="#458A80"/>
+</g>
+<text x="122" y="270" font-size="23" fill="#A8B9C4" font-weight="600" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">HTML</text>
+    <text x="456" y="270" font-size="23" fill="#79D5BC" font-weight="600" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">PDF</text>
+</g>
+  </g>
+</svg>

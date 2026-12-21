@@ -49,9 +49,16 @@ Direct converter tests can set `size` from 256 to 2048.
 
 ## Manual configuration
 
-The worker account needs write access to `/var/tmp` for the startup
-sandbox check. The worker creates a test directory there before connecting
-to Core.
+Use direct file access (`WORKER_FILE_ACCESS=direct` on Core). Provide
+signed HTTPS links that work without redirects. File downloads and uploads
+carry no session or attempt token, so a gateway that requires those tokens
+cannot serve this worker.
+
+The worker needs a writable job directory under `TMPDIR` or, by default,
+`/tmp`. Keep `/tmp` private even when you set `TMPDIR`.
+
+Only sandboxed startup requires the worker account to create a test
+directory in `/var/tmp`. This check runs before the connection to Core.
 
 Run these commands only in the isolated worker environment described above,
 with its own `/tmp`. Build from this repository with Go 1.27.3 or later.

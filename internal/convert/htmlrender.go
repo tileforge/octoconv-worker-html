@@ -159,14 +159,14 @@ func rasterHTMLSquare(ctx context.Context, pdfPath, workDir string, edge int) (i
 		return nil, fmt.Errorf("html render: html to pdf converter is %T", conv)
 	}
 	base := filepath.Join(workDir, "page")
-	err := chrome.exec(workDir).run(ctx, "pdftoppm", "-png", "-scale-to", strconv.Itoa(edge), pdfPath, base)
+	err := chrome.exec(workDir).run(ctx, "pdftoppm", previewPageArgs(ctx, "-png", "-scale-to", strconv.Itoa(edge), pdfPath, base)...)
 	if err != nil {
 		return nil, fmt.Errorf("html render: %w", err)
 	}
-	return squareFromHTMLPages(workDir, base, edge)
+	return squareFromHTMLPages(ctx, workDir, base, edge)
 }
 
-func squareFromHTMLPages(workDir, base string, edge int) (image.Image, error) {
+func squareFromHTMLPages(ctx context.Context, workDir, base string, edge int) (image.Image, error) {
 	paths, err := htmlRasterPagePaths(workDir, base)
 	if err != nil {
 		return nil, err
@@ -175,6 +175,9 @@ func squareFromHTMLPages(workDir, base string, edge int) (image.Image, error) {
 		return nil, fmt.Errorf("html render: pdftoppm wrote no page")
 	}
 	for _, path := range paths {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		img, err := decodeHTMLPage(path)
 		if err != nil {
 			return nil, err

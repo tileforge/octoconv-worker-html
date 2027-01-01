@@ -11,39 +11,40 @@ orientation and background printing for each job.
   </picture>
 </p>
 
-[Quick start](#quick-start) · [Formats](#formats-and-options) · [Worker setup](docs/worker.md) · [Manifest](schema/manifest-html-convert.json)
-
-## Formats and options
-
-| Option | Accepted values | Default |
-|---|---|---|
-| `page_size` | `a4`, `a3`, `a5`, `letter`, `legal` | `a4` |
-| `margin_mm` | Integer from 0 to 50 | Browser default |
-| `landscape` | Boolean | `false` |
-| `print_background` | Boolean | `false` |
-
-An explicit margin of `0` sets all margins to zero. Omit the field to keep
-the default. Supply a standalone HTML document with its styles inline.
+[Quick start](#quick-start) · [Formats](#formats-and-options) · [PNG previews](#png-previews) ·
+[Worker setup](docs/worker.md) · [Manifest](schema/manifest-html-convert.json)
 
 ## Quick start
 
-In an [OctoConv Standalone](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md) checkout, add `html` to
-`COMPOSE_PROFILES` in `deploy/standalone/.env`. Keep any existing profiles.
-Run `docker compose up -d --build` from `deploy/standalone`. The stack configures
-the worker certificate and manifest. Use a Linux host or VM with Landlock.
+**Run the worker** on a Linux host or VM with Landlock.
+From the root of a fresh [OctoConv Standalone](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md) checkout, run
 
-Save this as `invoice.html` before submitting the job.
+```sh
+./octoconv install --profiles html
+```
+
+For an existing installation, add `html` to `COMPOSE_PROFILES` in
+`deploy/standalone/.env`. Keep the existing profiles and settings, then run
+`docker compose up -d --build` from `deploy/standalone`.
+
+**Print an invoice.** Save this as `invoice.html`.
 
 ```html
 <!doctype html>
+<html>
+<head>
 <meta charset="utf-8">
 <style>h1 { background: #c3f2ea; padding: 1rem }</style>
+</head>
+<body>
 <h1>Invoice</h1>
 <p>Amount due €42.00</p>
+</body>
+</html>
 ```
 
-From the input directory, submit the job with Bash and curl. Use a client
-key from [Standalone](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md#client-access).
+From the input directory, use Bash, curl and a
+[client key](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md#client-access).
 
 ```bash
 API=http://127.0.0.1:8090
@@ -55,12 +56,48 @@ printf 'Authorization: ApiKey %s\n' "$OCTOCONV_API_KEY" |
   -F file=@invoice.html
 ```
 
-Use the returned `job_id` to [check the job](https://github.com/tileforge/octoconv/blob/main/docs/API.md) with the same key.
+Enter the `job_id` from the response to [check the job](https://github.com/tileforge/octoconv/blob/main/docs/API.md).
 
-**Expected result** — An A4 PDF with 12 mm margins. Once the job is `done`, follow the signed
-download link using your installation's trusted CA.
+```bash
+read -r -p 'Job ID ' JOB_ID
+printf 'Authorization: ApiKey %s\n' "$OCTOCONV_API_KEY" |
+  curl -q --noproxy 127.0.0.1 -fsS "$API/v1/jobs/$JOB_ID" -H @-
+```
+
+Repeat the status request while the job is `queued` or `active`. If it
+fails, check `error_code`. When the status is `done`, open `download_url`
+to get an A4 PDF with 12 mm margins, a shaded invoice heading and €42.00 due.
+Verify signed downloads with the [installation CA](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md#client-access). Send the API key only to Core.
+
+## Formats and options
+
+Send one HTML file with `operation=convert` and `target=pdf`. Chromium
+renders offline with scripts disabled. Embed styles and images in the file.
+
+| Option | Accepted values | Default |
+|---|---|---|
+| `page_size` | `a4`, `a3`, `a5`, `letter`, `legal` | `a4` |
+| `margin_mm` | Integer from 0 to 50 | Browser default |
+| `landscape` | Boolean | `false` |
+| `print_background` | Boolean | `false` |
+
+An explicit margin of `0` sets all margins to zero. Omit the field to keep
+the default.
+
+## PNG previews
+
+Enable [`html-render`](https://github.com/tileforge/octoconv/blob/main/deploy/standalone/README.md#enable-png-previews)
+for a 1280 × 1280 PNG. Check `operations.render.html` in `GET /v1/formats`.
+Send the same HTML file with `operation=render` and `target=png`, omitting
+`opts`. The [render manifest](schema/manifest-html-render.json) uses a
+separate worker. Chromium prints the page and `pdftoppm` rasterizes it.
 
 ## Run a worker
+
+> [!WARNING]
+> Give this worker a private, writable `/tmp`. Its startup check and job
+> cleanup can delete unrelated files in a shared temporary directory.
+> Keep credentials and the manifest outside `/tmp`.
 
 [Setup and runtime limits](docs/worker.md) cover local builds, manual mTLS
 configuration and the engine dependencies. For a worker on another machine,
@@ -95,3 +132,7 @@ go build ./...
 go vet ./...
 go test ./...
 ```
+
+## License
+
+This repository does not specify a project license.
